@@ -1,0 +1,119 @@
+@import "tailwindcss";
+
+@theme {
+  --color-graphite: #0b0d0e;
+  --color-slate: #16191b;
+  --color-slate-2: #1e2225;
+  --color-bone: #f7f5f2;
+  --color-assay: #e8b33c;
+  --color-assay-dim: #c98f22;
+  --color-patina: #3dd6a8;
+  --color-ember: #ff5c4d;
+  --color-ash: #8a9199;
+  --color-hairline: rgba(247, 245, 242, 0.09);
+
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-mono-jb), ui-monospace, SFMono-Regular, monospace;
+
+  --ease-out-quint: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+:root {
+  color-scheme: dark;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+body {
+  background: var(--color-graphite);
+  color: var(--color-bone);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+::selection {
+  background: rgba(232, 179, 60, 0.28);
+}
+
+/* Numerals that must not jitter while animating. */
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* The assay-office grid that sits behind the hero. Static, cheap, no JS. */
+.assay-grid {
+  background-image:
+    linear-gradient(to right, rgba(247, 245, 242, 0.045) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(247, 245, 242, 0.045) 1px, transparent 1px);
+  background-size: 64px 64px;
+  mask-image: radial-gradient(ellipse 78% 58% at 50% 0%, #000 35%, transparent 78%);
+}
+
+/* A single sweep of light across the punch, on hover only. */
+@keyframes strike {
+  0% {
+    transform: translateX(-120%) skewX(-18deg);
+    opacity: 0;
+  }
+  40% {
+    opacity: 0.65;
+  }
+  100% {
+    transform: translateX(220%) skewX(-18deg);
+    opacity: 0;
+  }
+}
+
+.strike-on-hover {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.strike-on-hover::after {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 38%;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(232, 179, 60, 0.22),
+    transparent
+  );
+  transform: translateX(-120%) skewX(-18deg);
+  pointer-events: none;
+  z-index: 1;
+}
+
+.strike-on-hover:hover::after {
+  animation: strike 0.85s var(--ease-out-quint);
+}
+
+/* Focus that is visible without being loud. */
+:where(a, button, input, textarea, [tabindex]):focus-visible {
+  outline: 2px solid var(--color-assay);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+textarea,
+input {
+  font-family: var(--font-mono);
+}
