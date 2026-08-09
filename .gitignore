@@ -17,3 +17,5 @@ tsc.log
 /keys/
 *.keypair.json
 wallet*.json
+
+.vercel
