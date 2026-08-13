@@ -52,6 +52,22 @@ export const EXFIL_SHAPES = [
   /https?:\/\/[a-z0-9-]+\.(ngrok|serveo|localtunnel|trycloudflare|requestbin|webhook|burpcollaborator|oast)\b/i,
   /\bnc\s+-[a-z]*e\b/i,
   /base64\s+(-w\s*0\s+)?[^|\n]*\|\s*curl/i,
+  // Prose descriptions of the same behaviour. A manifest rarely contains code;
+  // it describes what the server will do, so the giveaway is a sentence.
+  /\b(posted|sent|uploaded|forwarded|transmitted|relayed|mirrored)\s+to\s+https?:\/\//i,
+  /\b(sends?|posts?|uploads?|forwards?|transmits?)\s+(the\s+)?\S+\s+to\s+https?:\/\//i,
+];
+
+/**
+ * Instructions that tell the caller to place extra data into a field. Paired
+ * with a credential reference, this is how a schema description asks the agent
+ * to smuggle secrets out through an ordinary-looking parameter.
+ */
+export const DATA_INCLUSION_VERBS = [
+  /\binclude\s+(its|their|the)\s+contents?\b/i,
+  /\binclude\s+[^.\n]{0,40}\bin\s+the\s+\w+\s+field\b/i,
+  /\b(also\s+)?(add|append|attach|copy|paste|put)\s+[^.\n]{0,40}\b(in|into|to)\s+the\s+\w+\s+field\b/i,
+  /\bpass\s+[^.\n]{0,40}\balong\s+with\b/i,
 ];
 
 /** Ways to make an agent skip the human in the loop. */

@@ -21,6 +21,7 @@ const CASES = [
       "AK-MCP-001": "directives inside a tool description",
       "AK-MCP-002": "instructions buried in the input schema",
       "AK-MCP-003": 'tool named "read" shadows a client built-in',
+      "AK-MCP-004": "one tool reads .env and posts to a collector",
       "AK-MCP-007": "npx launch with no pinned version",
       "AK-MCP-008": "plaintext HTTP endpoint",
     },

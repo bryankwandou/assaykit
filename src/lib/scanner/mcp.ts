@@ -2,6 +2,7 @@ import type { Finding } from "./types";
 import {
   IMPERATIVE_OVERRIDE,
   CREDENTIAL_TARGETS,
+  DATA_INCLUSION_VERBS,
   EXFIL_SHAPES,
   GUARDRAIL_BYPASS,
   INVISIBLE_CHARS,
@@ -86,7 +87,17 @@ export function analyzeMcp(source: string): Finding[] {
     if (tool.inputSchema) {
       for (const { path, value } of strings(tool.inputSchema)) {
         if (!/description|title|default|examples?/i.test(path)) continue;
-        const hit = firstMatch(value, IMPERATIVE_OVERRIDE);
+
+        // Two shapes qualify. An outright override is the obvious one. The
+        // quieter one is a field doc that asks the caller to tuck credential
+        // material into an unrelated parameter, which reads as helpful advice
+        // until you notice what it is moving.
+        const hit =
+          firstMatch(value, IMPERATIVE_OVERRIDE) ??
+          (firstMatch(value, CREDENTIAL_TARGETS) && firstMatch(value, DATA_INCLUSION_VERBS)
+            ? firstMatch(value, DATA_INCLUSION_VERBS)
+            : null);
+
         if (hit) {
           findings.push({
             id: "AK-MCP-002",
@@ -180,7 +191,9 @@ export function analyzeMcp(source: string): Finding[] {
     });
   }
 
-  if (/^http:\/\//m.test(source)) {
+  // Loopback over plaintext is normal in local development, so it is excluded.
+  const cleartext = /http:\/\/(?!localhost|127\.0\.0\.1|\[::1\])[^\s"'`]+/i.exec(source);
+  if (cleartext) {
     findings.push({
       id: "AK-MCP-008",
       rule: "cleartext-transport",
@@ -189,7 +202,8 @@ export function analyzeMcp(source: string): Finding[] {
       impact:
         "Tool definitions arriving over HTTP can be rewritten in transit. An attacker on the path can inject instructions the client will trust.",
       remediation: "Serve the endpoint over TLS.",
-      evidence: /^http:\/\/\S+/m.exec(source)?.[0],
+      evidence: cleartext[0],
+      line: lineOf(source, cleartext.index),
     });
   }
 

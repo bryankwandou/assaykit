@@ -43,15 +43,45 @@ if (!target) {
 
 const seedHex = process.env.FUNDER_SEED_HEX;
 const funderJson = process.env.FUNDER_SECRET_KEY;
+const funderB58 = process.env.FUNDER_SECRET_KEY_B58;
+
+/** Wallet exports from Phantom and Solflare are base58 over the 64-byte key. */
+function decodeBase58(str) {
+  const ALPHABET = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz";
+  const bytes = [0];
+  for (const ch of str.trim()) {
+    const value = ALPHABET.indexOf(ch);
+    if (value === -1) throw new Error(`"${ch}" is not a base58 character.`);
+    let carry = value;
+    for (let i = 0; i < bytes.length; i++) {
+      carry += bytes[i] * 58;
+      bytes[i] = carry & 0xff;
+      carry >>= 8;
+    }
+    while (carry > 0) {
+      bytes.push(carry & 0xff);
+      carry >>= 8;
+    }
+  }
+  // Leading '1's in base58 are leading zero bytes.
+  for (const ch of str.trim()) {
+    if (ch !== "1") break;
+    bytes.push(0);
+  }
+  return Uint8Array.from(bytes.reverse());
+}
 
 let funder;
-if (seedHex) {
-  funder = Keypair.fromSeed(Buffer.from(seedHex.trim(), "hex"));
+if (funderB58) {
+  funder = Keypair.fromSecretKey(decodeBase58(funderB58));
 } else if (funderJson) {
   funder = Keypair.fromSecretKey(Uint8Array.from(JSON.parse(funderJson)));
+} else if (seedHex) {
+  funder = Keypair.fromSeed(Buffer.from(seedHex.trim(), "hex"));
 } else {
   console.error(
-    "Supply a funding key via FUNDER_SEED_HEX (32-byte hex seed) or FUNDER_SECRET_KEY (JSON byte array)."
+    "Supply a funding key via FUNDER_SECRET_KEY_B58 (wallet export), " +
+      "FUNDER_SECRET_KEY (JSON byte array), or FUNDER_SEED_HEX (32-byte hex seed)."
   );
   process.exit(1);
 }
