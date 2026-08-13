@@ -14,6 +14,7 @@ yarn-error.log*
 next-env.d.ts
 build.log
 tsc.log
+server.log
 /keys/
 *.keypair.json
 wallet*.json
