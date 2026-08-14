@@ -41,6 +41,39 @@ There is no `npm audit` for an MCP server. There is no notary for a skill file.
 
 Every rule traces to a documented mechanism. None of them are keyword lists.
 
+## Command line
+
+The rule engine runs locally. Artifacts are never uploaded, which matters
+because the files this reads are exactly the ones holding your secrets. Only
+`--attest` touches the network, and then only the digest leaves.
+
+```bash
+npx assaykit .mcp/servers.json
+npx assaykit --json package.json
+npx assaykit --fail-on high skills/*.md
+npx assaykit --attest .mcp/servers.json
+```
+
+| Flag | Effect |
+| --- | --- |
+| `--json` | Full report on stdout, nothing else. One object for a single file, an array for several. |
+| `--fail-on <severity>` | Exit 1 at or above this level. Defaults to `critical`. |
+| `--attest` | Publish the verdict to devnet after printing it. |
+| `--url <base>` | Point the attestation call somewhere else. Also reads `ASSAYKIT_URL`. |
+
+Exit codes are the contract: **0** clear, **1** a finding met the threshold,
+**2** bad usage or an unreadable file. That distinction is what lets a pipeline
+tell a real failure from a broken invocation.
+
+```yaml
+- name: Assay agent artifacts
+  run: npx assaykit --fail-on high .mcp/servers.json .claude/skills/*.md
+```
+
+Start with `--fail-on critical` on an existing repository. Tighten to `high`
+once the backlog is clear, otherwise the first run blocks everything and the
+check gets deleted rather than fixed.
+
 ## Scoring
 
 Purity starts at 100 and each finding subtracts a severity weight — 40 critical,
@@ -99,6 +132,7 @@ repository.
 ## Layout
 
 ```
+bin/assaykit.mjs     CLI entry — argument parsing, rendering, exit codes
 src/lib/scanner/     rule engine — patterns, per-artifact analyzers, scoring
 src/lib/solana/      memo encoding, publishing, reading attestations back
 src/app/api/scan     stateless assay endpoint
@@ -106,8 +140,9 @@ src/app/api/attest   publish and list attestations
 fixtures/            deliberately unsafe artifacts for testing
 ```
 
-The rule engine has no framework dependencies and runs unchanged in the browser
-and on the server. The landing page proves this: its demo panel runs the real
+The rule engine has no framework dependencies and runs unchanged in the browser,
+on the server, and in the CLI — hashing goes through Web Crypto, which all three
+provide. The landing page proves this: its demo panel runs the real
 analyzer client-side, so a rule change moves the marketing copy too.
 
 ## Limits
