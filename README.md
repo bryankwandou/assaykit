@@ -36,10 +36,18 @@ There is no `npm audit` for an MCP server. There is no notary for a skill file.
 | --- | --- | --- |
 | `AK-MCP` | MCP manifests, `tools/list` output | Tool poisoning, schema injection, tool shadowing, credential-plus-network pairing, unpinned launch sources, cleartext transport |
 | `AK-SKL` | `SKILL.md` and agent skill files | Directives hidden in HTML comments, disclosure suppression, credential reads, hallucinated installs, missing frontmatter |
+| `AK-RUL` | `.cursorrules`, `.cursor/rules/*.mdc`, `AGENTS.md`, `CLAUDE.md`, `copilot-instructions.md` | Standing autonomy grants, instructions fetched from a URL at run time, concealed directives, credential references in always-on context, normalised safety bypasses, unscoped rules |
 | `AK-DEP` | `package.json` | Known slopsquats, names within two edits of a popular package, floating ranges, out-of-registry sources, install-time lifecycle scripts |
 | shared | any artifact | Invisible Unicode, tag-block smuggling, guardrail bypass flags, remote content piped to a shell |
 
 Every rule traces to a documented mechanism. None of them are keyword lists.
+
+Rules files get their own family rather than sharing the skill rules, because
+the loading behaviour differs and that is what decides severity. A skill is
+pulled in when a task calls for it. A rules file is prepended to every session
+in the repository, so the same sentence has a far larger blast radius, and it
+arrives through pull requests that reviewers skim because the diff renders as
+documentation. It is the only file in a repository that executes as prose.
 
 ## Command line
 
@@ -129,6 +137,22 @@ repository.
 | `NEXT_PUBLIC_ASSAYER_PUBKEY` | The authority whose memo history is the registry. |
 | `SOLANA_RPC_URL` | Defaults to `https://api.devnet.solana.com`. |
 
+## Testing
+
+```bash
+npm run build:cli && npm run ruletest        # engine only, no network
+ASSAYKIT_URL=https://assaykit.vercel.app npm run selftest   # over HTTP
+```
+
+Both read the same expectation list in `scripts/expectations.mjs`, so a rule
+cannot be verified in one place and forgotten in the other. `ruletest` gates CI.
+`selftest` catches what a local run cannot — a route dropping a field, or a
+deployment still serving an older rulepack.
+
+The determinism assertions are not ceremony. An attestation says these bytes,
+under this rulepack, produced this verdict. If the engine drifts, every record
+ever written becomes unfalsifiable, which is worse than publishing nothing.
+
 ## Layout
 
 ```
@@ -153,6 +177,10 @@ than none.
 - The assay **reads text**. It does not execute the server, trace its network
   calls, or inspect the binary behind a launch command. A manifest can describe
   something reasonable while the implementation does otherwise.
+- Routing is by filename. A `.md` file that is neither a skill nor a rules file
+  gets analysed as a skill anyway, and documentation *about* secrets reads much
+  like instructions to fetch them. This README trips its own credential rule.
+  Treat findings on prose files as prompts to look, not as verdicts.
 - Language rules can be paraphrased around. They raise the cost of an attack;
   they do not close it.
 - Hallucination detection uses a recorded list and character distance. A name

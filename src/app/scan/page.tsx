@@ -4,7 +4,7 @@ import { ScanConsole } from "@/components/scan-console";
 export const metadata: Metadata = {
   title: "Console",
   description:
-    "Paste an MCP manifest, an agent skill, or a package.json and get a purity verdict with the reasoning behind every finding.",
+    "Paste an MCP manifest, an agent skill, a rules file, or a package.json and get a purity verdict with the reasoning behind every finding.",
 };
 
 export default function ScanPage() {

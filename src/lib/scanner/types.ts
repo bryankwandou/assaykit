@@ -1,6 +1,6 @@
 export type Severity = "critical" | "high" | "medium" | "low" | "info";
 
-export type ArtifactKind = "mcp" | "skill" | "manifest" | "unknown";
+export type ArtifactKind = "mcp" | "skill" | "rules" | "manifest" | "unknown";
 
 /** A single thing the assay found wrong with an artifact. */
 export interface Finding {
@@ -48,7 +48,7 @@ export interface AssayReport {
   rulepack: string;
 }
 
-export const RULEPACK_VERSION = "2026.08.1";
+export const RULEPACK_VERSION = "2026.08.2";
 
 export const SEVERITY_WEIGHT: Record<Severity, number> = {
   critical: 40,

@@ -59,12 +59,14 @@ cannot make about its own operator.
 
 | Piece | State |
 | --- | --- |
-| Rule engine, three artifact families, 22 rules | Working |
+| Rule engine, four artifact families, 29 rules | Working |
 | Scoring with per-rule discounting, critical-fails-outright | Working |
 | Assay API, stateless, nothing stored | Working |
 | Attestation publish and read-back on devnet | Working |
 | Landing, console, registry, method pages | Working |
 | Browser-side demo running the real engine | Working |
+| CLI with CI exit codes (`npx assaykit`) | Working |
+| Self-test asserting which rules must fire | Working |
 
 The rule engine has no framework dependencies. The landing page demo imports the
 same module the API uses, so the marketing claims cannot drift from the product.
@@ -97,10 +99,23 @@ Stated here because the review panel will find them anyway.
 5. **Devnet records are impermanent.** The cluster resets. Mainnet is the answer
    for anything durable, and that is a deliberate post-hackathon step.
 
+## The distribution argument
+
+Websites do not get adopted by platform teams; build failures do. The CLI runs
+the rule engine locally and never uploads the artifact, which matters because
+these files are the ones holding credentials. Exit codes carry the contract —
+0 clear, 1 a finding met the threshold, 2 bad usage — so a pipeline can tell a
+real finding from a broken invocation.
+
+```yaml
+- run: npx assaykit --fail-on high .mcp/servers.json .cursor/rules/*.mdc
+```
+
+Once a team blocks merges on that line, the attestation history becomes their
+audit trail. That is the thing that renews.
+
 ## What ships before submission
 
-- Rule coverage for Cursor rules files and OpenAI agent manifests
-- A CLI (`npx assaykit <file>`) so the assay runs in CI rather than a browser
 - Mainnet attestation path behind a flag
-- Reproducibility test: same input plus same rule pack must yield an identical
-  digest and verdict
+- Publisher-side attestation, so a vendor can ship a verdict with their server
+- Diff attestation between two versions of the same artifact

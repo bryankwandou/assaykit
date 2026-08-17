@@ -7,7 +7,7 @@ export const runtime = "nodejs";
 /** Guards against someone pasting a repository into the box. */
 const MAX_BYTES = 512 * 1024;
 
-const KINDS: ArtifactKind[] = ["mcp", "skill", "manifest", "unknown"];
+const KINDS: ArtifactKind[] = ["mcp", "skill", "rules", "manifest", "unknown"];
 
 export async function POST(req: Request) {
   let body: { source?: unknown; filename?: unknown; kind?: unknown };

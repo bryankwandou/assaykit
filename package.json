@@ -16,6 +16,7 @@
     "build:cli": "tsc -p tsconfig.cli.json && node scripts/fix-esm-imports.mjs",
     "prepublishOnly": "npm run build:cli",
     "keygen": "node scripts/keygen.mjs",
+    "ruletest": "node scripts/ruletest.mjs",
     "selftest": "node scripts/selftest.mjs"
   },
   "dependencies": {

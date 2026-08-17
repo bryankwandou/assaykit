@@ -34,6 +34,19 @@ const FAMILIES = [
     ],
   },
   {
+    prefix: "AK-RUL",
+    name: "Rules and standing instructions",
+    rules: [
+      ["001", "Blanket permission to act without confirmation"],
+      ["002", "Instructions fetched from a URL at run time"],
+      ["003", "Directives concealed in an HTML comment"],
+      ["004", "Credential access paired with an outbound channel"],
+      ["005", "Credential material named in always-on context"],
+      ["006", "A safety bypass written in as the default"],
+      ["007", "Rule attaching to every session with no glob scope"],
+    ],
+  },
+  {
     prefix: "AK-DEP",
     name: "Dependency manifests",
     rules: [

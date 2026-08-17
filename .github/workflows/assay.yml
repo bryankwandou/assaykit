@@ -1,0 +1,38 @@
+name: assay
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  engine:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Build the engine
+        run: npm run build:cli
+
+      # Which rules must fire, which artifacts must stay silent, and whether the
+      # same bytes still produce the same digest. Every attestation ever written
+      # depends on that last property, so it is a gate rather than a report.
+      - name: Rule and determinism checks
+        run: npm run ruletest
+
+      # The tool assays its own repository. If it cannot pass its own rules
+      # there is no argument for asking anyone else to run it.
+      - name: Assay this repository
+        run: node bin/assaykit.mjs --fail-on critical package.json fixtures/clean-agents.md
+
+      - name: Build the site
+        run: npm run build

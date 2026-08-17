@@ -89,19 +89,28 @@ survives on segment (2) and bottom-up CLI adoption while segment (1) matures.
 
 Ranked by how quickly a judge would find it:
 
-1. **No CLI.** The entire distribution thesis rests on CI adoption and the CLI
-   does not exist yet. Right now this is a website, and websites do not get
-   adopted by platform teams.
-2. **Attestation is unproven end to end.** The code path is complete but no
-   record has been written, because the devnet faucet refused and the funding
-   step needs a key the build process will not touch. Until one transaction
-   confirms, the central claim is theoretical.
-3. **22 rules is thin.** Enough to demonstrate the categories, not enough to
-   trust in CI. Cursor rules files and OpenAI agent manifests are not covered.
-4. **No reproducibility test in CI.** The attestation promises that the same
-   input and rule pack yield the same verdict. Nothing enforces it.
+1. **No published npm package.** The CLI exists and works, but `npx assaykit`
+   does not resolve for anyone else yet. The distribution thesis stays
+   theoretical until the name is claimed on the registry.
+2. **Rule precision is unmeasured.** Two fixtures and two controls is a
+   demonstration, not an evaluation. There is no false-positive rate to quote,
+   and the tool's own README trips its own credential rule — which is honest to
+   disclose and still a defect. A security tool that cries wolf gets muted, and
+   a muted tool has no adoption thesis.
+3. **29 rules is still thin.** Four families cover the categories that matter,
+   but OpenAI agent manifests and Claude Code hooks are not covered, and the
+   hallucination list is eight names long.
+4. **No reproducibility test in CI.** The self-test asserts determinism when it
+   is run, but nothing runs it automatically. The attestation's whole meaning
+   depends on that property holding, so it should be enforced, not checked by
+   hand.
 5. **Devnet.** Records evaporate on cluster reset. Fine for a demo, fatal as a
    product claim if not stated plainly.
+
+Two items dropped off this list since the last revision: the CLI now exists with
+CI-grade exit codes, and attestation is proven end to end — transaction
+`2itr5cLZknmUKZguwwaMhFYjcwe3riUZuxKtbwKC3qKg8pxet3AQzicLqMeSTypzrTCWfPVr2BhZ4XZncKaed2Fg`
+at slot 483486542, read back from a public RPC rather than from local state.
 
 ## 5. What would make this genuinely hard to beat
 
@@ -123,13 +132,22 @@ Not more rules. Three things, in order:
 
 Against the request for 99.5/100: no.
 
-- Idea and positioning: **82/100.** The wedge is real and timely, the
-  verification argument is sound. It loses points because detection is
-  commoditised and the moat is a roadmap item, not a shipped one.
-- Execution as of today: **58/100.** Engine works, pages work, build is clean.
-  No CLI, no proven on-chain record, thin rule coverage.
-- Defensibility: **45/100.** Everything durable is still unbuilt.
+- Idea and positioning: **82/100**, unchanged. Shipping a CLI does not make the
+  idea better; it makes the execution better. The wedge is real and timely, and
+  it still loses points because detection is commoditised and the moat is a
+  roadmap item rather than a shipped one.
+- Execution as of today: **74/100**, up from 58. The CLI exists with exit codes
+  a pipeline can act on, an attestation is confirmed on chain and reads back
+  from a public RPC, a fourth rule family covers standing-instruction files, and
+  a self-test asserts which rules must fire. Held down by the unpublished
+  package, the unmeasured false-positive rate, and a self-test nothing runs
+  automatically.
+- Defensibility: **48/100**, up from 45. Rules-file coverage is a small genuine
+  edge — the incumbents scan dependencies and are slower to treat `.cursorrules`
+  as executable — but the three durable items in section 5 remain unbuilt, and
+  those are what the number is really measuring.
 
-A project claiming 99.5 before a single attestation has confirmed on chain is a
-project that will be taken apart in the first five minutes of judging. The
-numbers above are the ones to improve, not to restate.
+The gap between 74 and 99.5 is not modesty. It is an unpublished package, an
+unmeasured precision rate, and a moat that is still a plan. A project claiming
+99.5 with those three open gets taken apart in the first five minutes of
+judging. These are numbers to move, not to restate.

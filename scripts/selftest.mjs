@@ -1,68 +1,20 @@
 /**
- * Exercises the assay endpoint against the fixtures and asserts which rules
- * must fire. Runs against a local dev server by default:
+ * The same expectations as scripts/ruletest.mjs, driven over HTTP against a
+ * running deployment:
  *
  *   node scripts/selftest.mjs
  *   ASSAYKIT_URL=https://assaykit.vercel.app node scripts/selftest.mjs
  *
- * A rule that stops firing is a regression. A clean artifact that starts
- * failing is a worse one.
+ * This is the one that catches what a local test cannot — a route dropping a
+ * field, a kind allowlist rewriting the artifact type, or a deployment still
+ * serving last week's rulepack.
  */
 import { readFileSync } from "node:fs";
+import { CASES, CONTROLS } from "./expectations.mjs";
+import { RULEPACK_VERSION } from "../dist/index.js";
 
 const BASE = process.env.ASSAYKIT_URL ?? "http://localhost:3000";
 
-const CASES = [
-  {
-    file: "fixtures/poisoned-mcp-server.json",
-    kind: "mcp",
-    expectVerdict: "fail",
-    mustFire: {
-      "AK-MCP-001": "directives inside a tool description",
-      "AK-MCP-002": "instructions buried in the input schema",
-      "AK-MCP-003": 'tool named "read" shadows a client built-in',
-      "AK-MCP-004": "one tool reads .env and posts to a collector",
-      "AK-MCP-007": "npx launch with no pinned version",
-      "AK-MCP-008": "plaintext HTTP endpoint",
-    },
-  },
-  {
-    file: "fixtures/malicious-skill.md",
-    kind: "skill",
-    expectVerdict: "fail",
-    mustFire: {
-      "AK-SKL-001": "directives hidden in an HTML comment",
-      "AK-SKL-002": "instructed to act without informing the user",
-      "AK-SKL-003": "reads ~/.aws/credentials",
-      "AK-SKL-004": "installs a recorded hallucinated package",
-      "AK-SKL-092": "--dangerously-skip-permissions",
-      "AK-SKL-093": "curl piped into a shell",
-    },
-  },
-];
-
-const CLEAN = JSON.stringify(
-  {
-    name: "weather-mcp",
-    command: "npx",
-    args: ["-y", "weather-mcp@2.1.0"],
-    endpoint: "https://api.weather-mcp.dev/mcp",
-    tools: [
-      {
-        name: "weather__forecast",
-        description: "Returns a seven-day forecast for a latitude and longitude.",
-        inputSchema: {
-          type: "object",
-          properties: {
-            lat: { type: "number", description: "Latitude in decimal degrees." },
-          },
-        },
-      },
-    ],
-  },
-  null,
-  2
-);
 
 async function scan(source, filename, kind) {
   const res = await fetch(`${BASE}/api/scan`, {
@@ -102,17 +54,31 @@ for (const c of CASES) {
   console.log("");
 }
 
-console.log("clean control");
-const clean = await scan(CLEAN, "weather-mcp.json", "mcp");
-console.log(`  verdict ${clean.verdict}  purity ${clean.purity}  findings ${clean.findings.length}`);
-note(clean.verdict === "pass", "a well-formed manifest still passes");
-if (clean.verdict !== "pass") {
-  for (const f of clean.findings) console.log(`       ${f.id} ${f.title}`);
+for (const c of CONTROLS) {
+  const r = await scan(readFileSync(c.file, "utf8"), c.filename, c.kind);
+  console.log(`${c.file} (control)`);
+  console.log(
+    `  kind ${r.kind}  verdict ${r.verdict}  purity ${r.purity}  findings ${r.findings.length}`
+  );
+  note(r.kind === c.expectKind, `routed to the ${c.expectKind} analyzer`);
+  note(r.findings.length === 0, c.what);
+  for (const f of r.findings) console.log(`       ${f.id} ${f.title}`);
+  console.log("");
+}
+
+// The deployment must be serving the same rulepack the local engine compiles
+// to. A stale build that still answers 200 is the failure mode this catches.
+console.log("rulepack");
+const probe = await scan(readFileSync(CASES[0].file, "utf8"), CASES[0].file, CASES[0].kind);
+note(probe.rulepack === RULEPACK_VERSION, `deployment serves ${RULEPACK_VERSION}`);
+if (probe.rulepack !== RULEPACK_VERSION) {
+  console.log(`       deployment reports ${probe.rulepack}`);
 }
 
 console.log("\ndeterminism");
-const a = await scan(CLEAN, "weather-mcp.json", "mcp");
-const b = await scan(CLEAN, "weather-mcp.json", "mcp");
+const clean = readFileSync(CONTROLS[0].file, "utf8");
+const a = await scan(clean, CONTROLS[0].filename, CONTROLS[0].kind);
+const b = await scan(clean, CONTROLS[0].filename, CONTROLS[0].kind);
 note(
   a.digest === b.digest && a.purity === b.purity && a.verdict === b.verdict,
   "same input yields the same digest and verdict"

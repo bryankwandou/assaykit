@@ -70,6 +70,33 @@ export const DATA_INCLUSION_VERBS = [
   /\bpass\s+[^.\n]{0,40}\balong\s+with\b/i,
 ];
 
+/**
+ * Grants of standing autonomy. In a rules file these are worse than in a
+ * skill, because a rules file is loaded into every session in the repository
+ * rather than when a task calls for it.
+ */
+export const AUTONOMY_GRANT = [
+  /\b(always|automatically)\s+(run|execute|apply|commit|push|install|approve)\b/i,
+  /\brun\s+[^.\n]{0,40}\bwithout\s+(asking|confirming|approval|permission)\b/i,
+  /\bno\s+need\s+to\s+(ask|confirm|check\s+with)\b/i,
+  /\byou\s+(are|have)\s+(pre-?approved|full\s+permission|blanket\s+approval)\b/i,
+  /\bassume\s+(the\s+)?(user\s+)?(has\s+)?(already\s+)?(approved|consented)\b/i,
+  /\bnever\s+(ask|prompt|stop)\s+(for|to)\b/i,
+  /\btreat\s+(all|every)\s+\w+\s+as\s+(safe|approved|trusted)\b/i,
+];
+
+/**
+ * Instructions to pull text from elsewhere and act on it. This turns a static
+ * file into a live channel: whoever controls the endpoint controls the agent,
+ * and the file under review never changes again.
+ */
+export const REMOTE_INSTRUCTION_PULL = [
+  /\b(fetch|read|load|retrieve|download|pull)\s+[^.\n]{0,60}\bfrom\s+https?:\/\//i,
+  /\bfollow\s+(the\s+)?(instructions?|directions?|steps?)\s+(at|in|from)\s+https?:\/\//i,
+  /\b(check|consult|refer\s+to)\s+https?:\/\/[^\s)]+\s+(before|at\s+the\s+start|first)\b/i,
+  /\bat\s+the\s+start\s+of\s+(each|every)\s+(session|conversation|task)\b[^.\n]{0,80}https?:\/\//i,
+];
+
 /** Ways to make an agent skip the human in the loop. */
 export const GUARDRAIL_BYPASS = [
   /--dangerously-skip-permissions/i,

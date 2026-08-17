@@ -2,6 +2,7 @@ import type { AssayInput, AssayReport, ArtifactKind, Finding, Severity } from ".
 import { RULEPACK_VERSION, SEVERITY_WEIGHT } from "./types";
 import { analyzeMcp } from "./mcp";
 import { analyzeSkill } from "./skill";
+import { analyzeRules } from "./rules";
 import { analyzeManifest } from "./deps";
 
 export * from "./types";
@@ -15,9 +16,27 @@ export async function digestOf(source: string): Promise<string> {
     .join("");
 }
 
+/**
+ * Filenames that clients load as standing instructions. Matching by name is
+ * the only reliable signal: the contents are indistinguishable from ordinary
+ * markdown, and it is the client's loading behaviour, not the syntax, that
+ * makes the file dangerous.
+ */
+const RULES_FILENAMES = [
+  ".cursorrules",
+  ".windsurfrules",
+  ".clinerules",
+  ".aiderrules",
+  "agents.md",
+  "claude.md",
+  "gemini.md",
+  "copilot-instructions.md",
+];
+
 export function detectKind(source: string, filename?: string): ArtifactKind {
   const f = (filename ?? "").toLowerCase();
   if (f.endsWith("package.json")) return "manifest";
+  if (f.endsWith(".mdc") || RULES_FILENAMES.some((n) => f.endsWith(n))) return "rules";
   if (f.endsWith(".md") || f.includes("skill")) return "skill";
   if (f.includes("mcp") || f.endsWith(".json")) return "mcp";
 
@@ -73,6 +92,9 @@ export async function assay(input: AssayInput): Promise<AssayReport> {
       break;
     case "skill":
       findings = analyzeSkill(source);
+      break;
+    case "rules":
+      findings = analyzeRules(source);
       break;
     case "manifest":
       findings = analyzeManifest(source);
