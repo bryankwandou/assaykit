@@ -158,13 +158,22 @@ if (asJson) {
   console.log(JSON.stringify(reports.length === 1 ? reports[0].report : reports, null, 2));
 }
 
+/**
+ * Set the code and let the event loop drain rather than calling process.exit.
+ * After --attest there is a live keepalive socket, and tearing the process down
+ * underneath it trips a libuv assertion — which would put a crash on stderr of
+ * every pipeline that used the flag.
+ */
 if (worst <= threshold) {
   if (!asJson) {
     console.log(
       `\n${red("failing")} — a ${SEVERITIES[worst]} finding is at or above the --fail-on threshold (${failOn}).\n`
     );
   }
-  process.exit(1);
+  // Do not mask an unreadable file (2) with a finding (1). A pipeline that
+  // reports "found something" when it actually failed to open the artifact is
+  // reporting a pass it never performed.
+  if (process.exitCode !== 2) process.exitCode = 1;
+} else if (!asJson) {
+  console.log(`\n${green("clear")} — nothing at or above ${failOn}.\n`);
 }
-
-if (!asJson) console.log(`\n${green("clear")} — nothing at or above ${failOn}.\n`);
