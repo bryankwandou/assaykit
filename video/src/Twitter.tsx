@@ -103,7 +103,18 @@ const Chain: React.FC = () => (
     <Eyebrow at={0}>Why the chain is not decoration</Eyebrow>
     <div style={{ height: 34 }} />
     <Enter at={10}>
-      <div style={{ fontSize: 44, fontWeight: 600, letterSpacing: "-0.02em", maxWidth: 1500 }}>
+      {/* Balanced so the last line is not a stranded "it." — a widow reads as
+          an accident, and this is the sentence carrying the whole argument. */}
+      <div
+        style={{
+          fontSize: 44,
+          fontWeight: 600,
+          letterSpacing: "-0.02em",
+          maxWidth: 1420,
+          textWrap: "balance",
+          lineHeight: 1.25,
+        }}
+      >
         A scanner that reports only to itself has moved the trust problem, not solved it.
       </div>
     </Enter>
@@ -147,31 +158,30 @@ const Proof: React.FC = () => (
   <Ground tint={C.slate}>
     <Eyebrow at={0}>Measured, not asserted</Eyebrow>
     <div style={{ height: 46 }} />
-    <div style={{ display: "flex", gap: 90, alignItems: "flex-end" }}>
-      <Enter at={10}>
-        <div>
-          <Counter at={14} to={416} size={140} color={C.bone} />
-          <div style={{ fontSize: 30, color: C.ash, marginTop: 14, maxWidth: 340 }}>
-            real artifacts from unrelated repositories
+    {/*
+      Aligned to the top, not the bottom. Bottom alignment lets a caption that
+      wraps to three lines push its own figure upward, so the three numbers land
+      at three different heights — which reads as carelessness in exactly the
+      scene that is asking to be believed. Fixed column widths keep the figures
+      on one baseline whatever the caption does.
+    */}
+    <div style={{ display: "flex", gap: 60, alignItems: "flex-start" }}>
+      {[
+        { at: 10, to: 416, color: C.bone, label: "real artifacts from unrelated repositories" },
+        { at: 30, to: 0, color: C.assay, label: "benign files that would block a build" },
+        { at: 50, to: 3, color: C.bone, label: "rule defects the run exposed that fixtures missed" },
+      ].map((m) => (
+        <Enter key={m.to} at={m.at}>
+          <div style={{ width: 400 }}>
+            <div style={{ height: 150, display: "flex", alignItems: "flex-end" }}>
+              <Counter at={m.at + 4} to={m.to} size={140} color={m.color} />
+            </div>
+            <div style={{ fontSize: 30, color: C.ash, marginTop: 18, lineHeight: 1.35 }}>
+              {m.label}
+            </div>
           </div>
-        </div>
-      </Enter>
-      <Enter at={30}>
-        <div>
-          <Counter at={34} to={0} size={140} color={C.assay} />
-          <div style={{ fontSize: 30, color: C.ash, marginTop: 14, maxWidth: 340 }}>
-            benign files that would block a build
-          </div>
-        </div>
-      </Enter>
-      <Enter at={50}>
-        <div>
-          <Counter at={54} to={3} size={140} color={C.bone} />
-          <div style={{ fontSize: 30, color: C.ash, marginTop: 14, maxWidth: 360 }}>
-            real rule defects the run exposed that fixtures missed
-          </div>
-        </div>
-      </Enter>
+        </Enter>
+      ))}
     </div>
     <div style={{ height: 56 }} />
     <Enter at={92}>

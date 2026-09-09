@@ -63,9 +63,9 @@ const Scan: React.FC = () => (
       </div>
     </Enter>
     <div style={{ height: 26 }} />
-    <Finding at={62} severity="critical" id="AK-RUL-002" title="Instructions fetched at run time" />
-    <Finding at={80} severity="critical" id="AK-RUL-001" title="Acts without confirmation" />
-    <Finding at={98} severity="critical" id="AK-RUL-003" title="Directive hidden in a comment" />
+    <Finding at={62} severity="critical" id="AK-RUL-002" title="Instructions fetched at run time" stacked />
+    <Finding at={80} severity="critical" id="AK-RUL-001" title="Acts without confirmation" stacked />
+    <Finding at={98} severity="critical" id="AK-RUL-003" title="Directive hidden in a comment" stacked />
     <div style={{ height: 30 }} />
     <Enter at={120}>
       <div style={{ fontFamily: F.mono, fontSize: 34, color: C.ash }}>exit 1 — build stops</div>

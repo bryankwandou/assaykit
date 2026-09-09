@@ -130,14 +130,38 @@ export const Typed: React.FC<{
   );
 };
 
-/** A finding row, styled the way the CLI prints one. */
+/**
+ * A finding row, styled the way the CLI prints one.
+ *
+ * The four-column layout is sized for a 1920px frame. At 1080 the title column
+ * is narrow enough that it wraps into a ragged block beside the rule id, so the
+ * vertical cut stacks instead: metadata on one line, title on the next. Same
+ * information, and it still reads as terminal output.
+ */
 export const Finding: React.FC<{
   at: number;
   severity: string;
   id: string;
   title: string;
-}> = ({ at, severity, id, title }) => {
+  stacked?: boolean;
+}> = ({ at, severity, id, title, stacked = false }) => {
   const tone = severity === "critical" ? C.ember : C.assay;
+
+  if (stacked) {
+    return (
+      <Enter at={at} rise={14}>
+        <div style={{ fontFamily: F.mono, fontSize: 30, padding: "12px 0" }}>
+          <div style={{ display: "flex", gap: 18 }}>
+            <span style={{ color: tone }}>•</span>
+            <span style={{ color: tone }}>{severity}</span>
+            <span style={{ color: C.ash }}>{id}</span>
+          </div>
+          <div style={{ color: C.bone, paddingLeft: 36, marginTop: 4 }}>{title}</div>
+        </div>
+      </Enter>
+    );
+  }
+
   return (
     <Enter at={at} rise={14}>
       <div
