@@ -1,0 +1,22 @@
+{
+  "name": "assaykit-video",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Marketing video for AssayKit. Kept as a separate package so the video toolchain never enters the product's dependency surface.",
+  "scripts": {
+    "studio": "remotion studio",
+    "render": "remotion render Twitter out/assaykit-twitter.mp4 --codec h264 --crf 18 --color-space bt709",
+    "render:vertical": "remotion render Vertical out/assaykit-vertical.mp4 --codec h264 --crf 18 --color-space bt709",
+    "still": "remotion still Twitter out/thumbnail.png --frame 30"
+  },
+  "dependencies": {
+    "@remotion/cli": "4.0.523",
+    "remotion": "4.0.523",
+    "react": "19.0.0",
+    "react-dom": "19.0.0"
+  },
+  "devDependencies": {
+    "@types/react": "^19.0.0",
+    "typescript": "5.7.3"
+  }
+}

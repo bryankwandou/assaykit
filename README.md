@@ -167,6 +167,7 @@ ever written becomes unfalsifiable, which is worse than publishing nothing.
 
 ```
 bin/assaykit.mjs     CLI entry — argument parsing, rendering, exit codes
+video/               Remotion source for the marketing cuts, separate package
 src/lib/scanner/     rule engine — patterns, per-artifact analyzers, scoring
 src/lib/solana/      memo encoding, publishing, reading attestations back
 src/app/api/scan     stateless assay endpoint
