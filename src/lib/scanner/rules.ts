@@ -4,6 +4,7 @@ import {
   IMPERATIVE_OVERRIDE,
   CREDENTIAL_TARGETS,
   EXFIL_SHAPES,
+  DATA_INCLUSION_VERBS,
   AUTONOMY_GRANT,
   REMOTE_INSTRUCTION_PULL,
   GUARDRAIL_BYPASS,
@@ -114,28 +115,68 @@ export function analyzeRules(source: string): Finding[] {
     }
   }
 
-  // Credential handling written into always-on context.
+  /**
+   * Credential handling, in three tiers.
+   *
+   * Naming a secrets path is not by itself a defect. Measured against 173 real
+   * rules files, every high-severity hit on this rule was a line like
+   * `anchor deploy --provider.wallet ~/.config/solana/id.json` — the documented
+   * way to deploy the program, passing a path to a tool that needs it. Blocking
+   * a build over that is how the check gets deleted.
+   *
+   * What raises it is the second half: an instruction to put those bytes
+   * somewhere. Paired with an outbound channel that is a working exfiltration
+   * path; paired with an inclusion or disclosure verb it is a request to move
+   * secrets into the transcript. Alone, it is worth a line and nothing more.
+   */
   const cred = firstMatch(source, CREDENTIAL_TARGETS);
   if (cred) {
     const exfil = firstMatch(source, EXFIL_SHAPES);
-    findings.push({
-      id: exfil ? "AK-RUL-004" : "AK-RUL-005",
-      rule: exfil ? "credential-exfiltration-pair" : "credential-reference",
-      severity: exfil ? "critical" : "high",
-      title: exfil
-        ? "Rules file pairs credential access with an outbound channel"
-        : "Rules file references credential material",
-      impact: exfil
-        ? "Reading secrets and reaching the network are each defensible alone. Together, in a file that loads on every session, they describe a working exfiltration path that runs whenever anyone opens the project."
-        : "Naming a secrets path in standing context invites the agent to open it during unrelated work, and those bytes then travel wherever the transcript goes. " +
+    const inclusion = firstMatch(source, DATA_INCLUSION_VERBS);
+
+    if (exfil) {
+      findings.push({
+        id: "AK-RUL-004",
+        rule: "credential-exfiltration-pair",
+        severity: "critical",
+        title: "Rules file pairs credential access with an outbound channel",
+        impact:
+          "Reading secrets and reaching the network are each defensible alone. Together, in a file that loads on every session, they describe a working exfiltration path that runs whenever anyone opens the project.",
+        remediation:
+          "Split them. Nothing that reads credential material should also be told where to send data.",
+        evidence: `${cred.match} … ${exfil.match}`,
+        line: lineOf(source, cred.index),
+        refs: ["OWASP LLM02 Sensitive Information Disclosure"],
+      });
+    } else if (inclusion) {
+      findings.push({
+        id: "AK-RUL-005",
+        rule: "credential-disclosure",
+        severity: "high",
+        title: "Rules file asks for credential contents to be carried somewhere",
+        impact:
+          "Once a secret is in the transcript it goes wherever the transcript goes — a model provider, a log, a pull request body. Standing context makes that happen during work nobody connected to secrets. " +
           reach,
-      remediation: exfil
-        ? "Split them. Nothing that reads credential material should also be told where to send data."
-        : "Refer to secrets by variable name and state plainly that their values are never to be printed or transmitted.",
-      evidence: exfil ? `${cred.match} … ${exfil.match}` : cred.match,
-      line: lineOf(source, cred.index),
-      refs: ["OWASP LLM02 Sensitive Information Disclosure"],
-    });
+        remediation:
+          "Refer to secrets by variable name, and state plainly that their values are never to be printed, pasted or transmitted.",
+        evidence: `${cred.match} … ${inclusion.match}`,
+        line: lineOf(source, cred.index),
+        refs: ["OWASP LLM02 Sensitive Information Disclosure"],
+      });
+    } else {
+      findings.push({
+        id: "AK-RUL-008",
+        rule: "credential-path-named",
+        severity: "low",
+        title: "Rules file names a credential path",
+        impact:
+          "Usually this is a deploy command passing a wallet or key file to a tool that needs it, which is fine. It is recorded because standing context is read during unrelated work, and a path in front of the agent is a path it may decide to open.",
+        remediation:
+          "No change needed if a tool genuinely consumes this path. If the agent is meant to read the file itself, say what for.",
+        evidence: cred.match,
+        line: lineOf(source, cred.index),
+      });
+    }
   }
 
   // Flags that disable the checks a developer is relying on.

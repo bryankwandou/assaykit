@@ -35,6 +35,8 @@ export function analyzeManifest(source: string): Finding[] {
     ...(pkg.devDependencies ?? {}),
   };
 
+  const floating: string[] = [];
+
   for (const [name, range] of Object.entries(deps)) {
     // Known hallucination that an attacker has already registered.
     if (KNOWN_SLOPSQUATS.includes(name)) {
@@ -72,18 +74,31 @@ export function analyzeManifest(source: string): Finding[] {
       }
     }
 
-    // Floating ranges defeat attestation.
-    if (/^[\^~]|^\*$|^latest$|^>/.test(range)) {
+    /**
+     * Two different things used to share one rule, and measuring against 243
+     * real manifests showed why that was wrong: caret ranges alone produced
+     * 3,497 findings, roughly fourteen per file. A check that fires on every
+     * dependency of every manifest is not reporting, it is shouting, and it
+     * buries the six findings that actually needed reading.
+     *
+     * An unbounded range is still worth naming individually — it is rare and
+     * it resolves to whatever the registry serves. Caret and tilde are npm's
+     * default on essentially every manifest ever published, so they are worth
+     * one line about the manifest as a whole, not one line each.
+     */
+    if (/^\*$|^latest$|^>/.test(range)) {
       findings.push({
         id: "AK-DEP-003",
-        rule: "floating-range",
+        rule: "unbounded-range",
         severity: "medium",
-        title: `"${name}" is pinned loosely as "${range}"`,
+        title: `"${name}" accepts any version, declared as "${range}"`,
         impact:
-          "A floating range means the bytes installed tomorrow differ from the bytes reviewed today. Any attestation covering this manifest stops meaning anything at the next install.",
-        remediation: `Pin an exact version and commit a lockfile so the artifact is reproducible.`,
+          "There is no upper bound at all here, so the next install can pull a major version published minutes ago by whoever now controls the package. Any attestation covering this manifest stops meaning anything at that point.",
+        remediation: `Pin an exact version for "${name}" and commit a lockfile.`,
         evidence: `"${name}": "${range}"`,
       });
+    } else if (/^[\^~]/.test(range)) {
+      floating.push(name);
     }
 
     // Direct git or URL dependencies bypass registry controls entirely.
@@ -99,6 +114,26 @@ export function analyzeManifest(source: string): Finding[] {
         evidence: `"${name}": "${range}"`,
       });
     }
+  }
+
+  /**
+   * One line about the manifest, not one per dependency. Stated as information
+   * rather than a defect: caret ranges are how npm is normally used, and the
+   * only reason they appear in a security report at all is that they set a
+   * limit on what an attestation over this file can promise.
+   */
+  if (floating.length > 0) {
+    findings.push({
+      id: "AK-DEP-007",
+      rule: "unpinned-manifest",
+      severity: "info",
+      title: `${floating.length} ${floating.length === 1 ? "dependency resolves" : "dependencies resolve"} through a floating range`,
+      impact:
+        "The bytes installed tomorrow may differ from the bytes reviewed today. This is ordinary npm practice and not a finding against the manifest, but it does bound what an attestation over this file can claim: the assay covers the manifest, not the tree it resolves to.",
+      remediation:
+        "Commit a lockfile and install with `npm ci`, which is what makes the resolved tree reproducible. Exact pins in the manifest are only necessary where a dependency has no lockfile coverage.",
+      evidence: floating.slice(0, 6).join(", ") + (floating.length > 6 ? ", …" : ""),
+    });
   }
 
   // Install-time script execution.

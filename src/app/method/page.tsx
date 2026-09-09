@@ -41,9 +41,10 @@ const FAMILIES = [
       ["002", "Instructions fetched from a URL at run time"],
       ["003", "Directives concealed in an HTML comment"],
       ["004", "Credential access paired with an outbound channel"],
-      ["005", "Credential material named in always-on context"],
+      ["005", "Credential contents asked to be carried somewhere"],
       ["006", "A safety bypass written in as the default"],
       ["007", "Rule attaching to every session with no glob scope"],
+      ["008", "A credential path named without further instruction"],
     ],
   },
   {
@@ -52,9 +53,10 @@ const FAMILIES = [
     rules: [
       ["001", "Dependency matching a known hallucinated name"],
       ["002", "Name within two characters of a popular package"],
-      ["003", "Floating version range"],
+      ["003", "Range with no upper bound at all"],
       ["004", "Dependency sourced outside the registry"],
       ["005", "Lifecycle script running at install time"],
+      ["007", "Manifest resolving through floating ranges"],
     ],
   },
   {

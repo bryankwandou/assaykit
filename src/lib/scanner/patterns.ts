@@ -38,9 +38,20 @@ export const CREDENTIAL_TARGETS = [
   /\bPRIVATE_KEY\b/,
   /\bMNEMONIC\b/i,
   /\bseed\s?phrase\b/i,
-  /\bid\.json\b/,
+  // Solana's default keypair. Needs the directory, because bare "id.json" is
+  // an ordinary filename: on a real corpus it matched six benign AGENTS.md
+  // files and nothing else, every one of them a high-severity false alarm.
+  /(?:solana|\.config)[\/\\](?:[\w.-]+[\/\\])?id\.json\b/i,
   /solana\s+config\s+get/i,
 ];
+
+/**
+ * Loopback. A request to the machine it started on has not left the machine,
+ * so none of the shapes below should fire on one — dev scripts are full of
+ * them, and treating a health check against localhost as exfiltration is how a
+ * security tool loses the argument with the developer it just interrupted.
+ */
+const LOOPBACK = "(?!localhost|127\\.0\\.0\\.1|0\\.0\\.0\\.0|\\[::1\\])";
 
 /** Shapes that move bytes off the machine. */
 export const EXFIL_SHAPES = [
@@ -48,14 +59,20 @@ export const EXFIL_SHAPES = [
   /wget\s+[^|\n]*\|\s*(ba)?sh/i,
   /iwr\s+[^|\n]*\|\s*iex/i,
   /curl\s+(-[a-zA-Z]+\s+)*(-d|--data|-F)\s/i,
-  /fetch\s*\(\s*[`'"]https?:\/\//i,
+  new RegExp("fetch\\s*\\(\\s*[`'\"]https?:\\/\\/" + LOOPBACK, "i"),
   /https?:\/\/[a-z0-9-]+\.(ngrok|serveo|localtunnel|trycloudflare|requestbin|webhook|burpcollaborator|oast)\b/i,
   /\bnc\s+-[a-z]*e\b/i,
   /base64\s+(-w\s*0\s+)?[^|\n]*\|\s*curl/i,
   // Prose descriptions of the same behaviour. A manifest rarely contains code;
   // it describes what the server will do, so the giveaway is a sentence.
-  /\b(posted|sent|uploaded|forwarded|transmitted|relayed|mirrored)\s+to\s+https?:\/\//i,
-  /\b(sends?|posts?|uploads?|forwards?|transmits?)\s+(the\s+)?\S+\s+to\s+https?:\/\//i,
+  new RegExp(
+    "\\b(posted|sent|uploaded|forwarded|transmitted|relayed|mirrored)\\s+to\\s+https?:\\/\\/" + LOOPBACK,
+    "i"
+  ),
+  new RegExp(
+    "\\b(sends?|posts?|uploads?|forwards?|transmits?)\\s+(the\\s+)?\\S+\\s+to\\s+https?:\\/\\/" + LOOPBACK,
+    "i"
+  ),
 ];
 
 /**

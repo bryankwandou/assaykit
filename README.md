@@ -149,6 +149,16 @@ cannot be verified in one place and forgotten in the other. `ruletest` gates CI.
 `selftest` catches what a local run cannot — a route dropping a field, or a
 deployment still serving an older rulepack.
 
+```bash
+node scripts/corpus.mjs ~/projects          # precision against real artifacts
+```
+
+`corpus` walks a directory of ordinary repositories, assays every agent
+artifact it finds, and reports how many would block a build. Treating all of
+them as benign turns the output into a false-positive rate. Running it against
+416 real files caught three defects no fixture would have — the write-up is in
+[CORPUS.md](CORPUS.md).
+
 The determinism assertions are not ceremony. An attestation says these bytes,
 under this rulepack, produced this verdict. If the engine drifts, every record
 ever written becomes unfalsifiable, which is worse than publishing nothing.

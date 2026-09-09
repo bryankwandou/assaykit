@@ -92,11 +92,12 @@ Ranked by how quickly a judge would find it:
 1. **No published npm package.** The CLI exists and works, but `npx assaykit`
    does not resolve for anyone else yet. The distribution thesis stays
    theoretical until the name is claimed on the registry.
-2. **Rule precision is unmeasured.** Two fixtures and two controls is a
-   demonstration, not an evaluation. There is no false-positive rate to quote,
-   and the tool's own README trips its own credential rule — which is honest to
-   disclose and still a defect. A security tool that cries wolf gets muted, and
-   a muted tool has no adoption thesis.
+2. **Recall is unmeasured.** Precision no longer is — see `CORPUS.md`: 416 real
+   artifacts, 0 benign files blocking at `--fail-on high`, down from 10. That
+   run found three genuine defects no fixture would have caught. But a corpus of
+   benign files cannot tell you what the rules *miss*, and there is no labelled
+   set of real malicious agent artifacts to measure against. Every claim about
+   coverage is currently an assertion.
 3. **29 rules is still thin.** Four families cover the categories that matter,
    but OpenAI agent manifests and Claude Code hooks are not covered, and the
    hallucination list is eight names long.
@@ -136,12 +137,12 @@ Against the request for 99.5/100: no.
   idea better; it makes the execution better. The wedge is real and timely, and
   it still loses points because detection is commoditised and the moat is a
   roadmap item rather than a shipped one.
-- Execution as of today: **74/100**, up from 58. The CLI exists with exit codes
+- Execution as of today: **79/100**, up from 74. The CLI exists with exit codes
   a pipeline can act on, an attestation is confirmed on chain and reads back
-  from a public RPC, a fourth rule family covers standing-instruction files, and
-  a self-test asserts which rules must fire. Held down by the unpublished
-  package, the unmeasured false-positive rate, and a self-test nothing runs
-  automatically.
+  from a public RPC, a fourth rule family covers standing-instruction files, CI
+  gates on determinism, and precision is now a measured number rather than a
+  hope — a run against 416 real artifacts caught three defects that fixtures
+  could not have. Held down by the unpublished package and unmeasured recall.
 - Defensibility: **48/100**, up from 45. Rules-file coverage is a small genuine
   edge — the incumbents scan dependencies and are slower to treat `.cursorrules`
   as executable — but the three durable items in section 5 remain unbuilt, and
