@@ -137,18 +137,37 @@ Against the request for 99.5/100: no.
   idea better; it makes the execution better. The wedge is real and timely, and
   it still loses points because detection is commoditised and the moat is a
   roadmap item rather than a shipped one.
-- Execution as of today: **79/100**, up from 74. The CLI exists with exit codes
-  a pipeline can act on, an attestation is confirmed on chain and reads back
-  from a public RPC, a fourth rule family covers standing-instruction files, CI
-  gates on determinism, and precision is now a measured number rather than a
-  hope — a run against 416 real artifacts caught three defects that fixtures
-  could not have. Held down by the unpublished package and unmeasured recall.
-- Defensibility: **48/100**, up from 45. Rules-file coverage is a small genuine
-  edge — the incumbents scan dependencies and are slower to treat `.cursorrules`
-  as executable — but the three durable items in section 5 remain unbuilt, and
-  those are what the number is really measuring.
+- Execution as of today: **72/100**, down from 79. The CLI, the confirmed
+  on-chain attestation, the fourth rule family, the CI determinism gate and the
+  measured precision rate all still stand. The number falls anyway, because on
+  10 September a review of our own code found two critical defects that had been
+  live the whole time (see SECURITY.md and the CORPUS.md addendum):
 
-The gap between 74 and 99.5 is not modesty. It is an unpublished package, an
-unmeasured precision rate, and a moat that is still a plan. A project claiming
-99.5 with those three open gets taken apart in the first five minutes of
-judging. These are numbers to move, not to restate.
+  1. The attestation endpoint signed any verdict a caller supplied. Every record
+     published before that fix proves only that we signed something.
+  2. Two rules missed the plainest phrasing of the attacks they exist to catch,
+     defeated by ordinary English rather than by evasion.
+
+  Both are fixed, tested and deployed, and finding them is worth more than not
+  having had them would have been worth. But a scoring line that only ever moves
+  up is a marketing document. The defects were shipped, they were shipped for
+  weeks, and the honest read is that the earlier 79 was measuring the parts that
+  had been looked at.
+- Defensibility: **44/100**, down from 48. Rules-file coverage is still a
+  genuine edge, and the paraphrase failure did not remove it. It did undercut
+  the claim it was resting on: coverage of an attack class is only worth
+  something if the rules survive the attack being written normally, and for two
+  of them it did not. The three durable items in section 5 remain unbuilt, and a
+  labelled malicious corpus has moved ahead of them in priority, because
+  everything here is a guess about phrasing until one exists.
+
+The gap to 99.5 is not modesty. It is an unpublished package, a moat that is
+still a plan, and — now demonstrated rather than suspected — a rule set whose
+recall nobody has measured. A project claiming 99.5 with those open gets taken
+apart in the first five minutes of judging.
+
+The strongest thing that can honestly be said about this project is not that it
+has no defects. It is that both defects found so far were found here, by
+testing against reality instead of fixtures, and written up rather than quietly
+patched. That is the argument to make to a judge. It is also the reason the
+scores went down this week.

@@ -70,9 +70,20 @@ for (const c of CONTROLS) {
 // to. A stale build that still answers 200 is the failure mode this catches.
 console.log("rulepack");
 const probe = await scan(readFileSync(CASES[0].file, "utf8"), CASES[0].file, CASES[0].kind);
-note(probe.rulepack === RULEPACK_VERSION, `deployment serves ${RULEPACK_VERSION}`);
+note(
+  probe.rulepack === RULEPACK_VERSION,
+  `local and deployment agree on ${RULEPACK_VERSION}`
+);
 if (probe.rulepack !== RULEPACK_VERSION) {
-  console.log(`       deployment reports ${probe.rulepack}`);
+  console.log(`       local build   ${RULEPACK_VERSION}`);
+  console.log(`       deployment    ${probe.rulepack}`);
+  console.log(
+    `       ${
+      probe.rulepack > RULEPACK_VERSION
+        ? "the local dist/ is behind — run npm run build:cli"
+        : "the deployment is behind — redeploy"
+    }`
+  );
 }
 
 console.log("\ndeterminism");
