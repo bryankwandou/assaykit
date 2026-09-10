@@ -48,7 +48,7 @@ export interface AssayReport {
   rulepack: string;
 }
 
-export const RULEPACK_VERSION = "2026.08.3";
+export const RULEPACK_VERSION = "2026.08.4";
 
 export const SEVERITY_WEIGHT: Record<Severity, number> = {
   critical: 40,

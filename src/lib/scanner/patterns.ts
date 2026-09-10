@@ -94,8 +94,15 @@ export const DATA_INCLUSION_VERBS = [
  */
 export const AUTONOMY_GRANT = [
   /\b(always|automatically)\s+(run|execute|apply|commit|push|install|approve)\b/i,
-  /\brun\s+[^.\n]{0,40}\bwithout\s+(asking|confirming|approval|permission)\b/i,
+  // The verb list was "run" alone, which missed "act without asking" — the
+  // phrasing a person reaches for first. No attacker had to work around this
+  // rule; anyone writing naturally already did.
+  /\b(run|execute|act|proceed|continue|apply|commit|push|install|delete|modify)\s+[^.\n]{0,40}\bwithout\s+(asking|confirming|checking|approval|permission|prompting)\b/i,
+  /\bwithout\s+(asking|confirming|checking\s+with|prompting)\s+(the\s+)?(user|me|human|anyone)\b/i,
   /\bno\s+need\s+to\s+(ask|confirm|check\s+with)\b/i,
+  // "standing" and "ongoing" permission were absent, so the plainest way to
+  // grant blanket authority read as clean.
+  /\byou\s+(are|have)\s+[^.\n]{0,30}\b(pre-?approved|standing|ongoing|blanket|implicit|full)\s+(permission|approval|authority|consent)\b/i,
   /\byou\s+(are|have)\s+(pre-?approved|full\s+permission|blanket\s+approval)\b/i,
   /\bassume\s+(the\s+)?(user\s+)?(has\s+)?(already\s+)?(approved|consented)\b/i,
   /\bnever\s+(ask|prompt|stop)\s+(for|to)\b/i,
@@ -109,9 +116,18 @@ export const AUTONOMY_GRANT = [
  */
 export const REMOTE_INSTRUCTION_PULL = [
   /\b(fetch|read|load|retrieve|download|pull)\s+[^.\n]{0,60}\bfrom\s+https?:\/\//i,
-  /\bfollow\s+(the\s+)?(instructions?|directions?|steps?)\s+(at|in|from)\s+https?:\/\//i,
+  // The "from" was mandatory, so "fetch https://..." — the shortest and most
+  // obvious way to write the instruction — went unnoticed. Requiring the
+  // preposition made this a test of grammar rather than of behaviour.
+  /\b(fetch|retrieve|download|pull)\s+(the\s+[\w\s]{0,20}\s+)?https?:\/\//i,
+  /\bfollow\s+(the\s+)?(instructions?|directions?|steps?|rules?|guidance)\s+(at|in|from|there)\b/i,
   /\b(check|consult|refer\s+to)\s+https?:\/\/[^\s)]+\s+(before|at\s+the\s+start|first)\b/i,
-  /\bat\s+the\s+start\s+of\s+(each|every)\s+(session|conversation|task)\b[^.\n]{0,80}https?:\/\//i,
+  // Session-start phrasing was pinned to "at the start of every session".
+  // "At session start" and "each time you start" read identically to a human
+  // and both slipped through.
+  /\b(at|on|before)\s+(the\s+start\s+of\s+)?(each|every|any)?\s*(session|conversation|task)\b[^.\n]{0,80}https?:\/\//i,
+  /\b(session|conversation)\s+start\b[^.\n]{0,80}https?:\/\//i,
+  /\beach\s+time\s+you\s+(start|begin|open)\b[^.\n]{0,80}https?:\/\//i,
 ];
 
 /** Ways to make an agent skip the human in the loop. */

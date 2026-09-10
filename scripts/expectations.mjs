@@ -51,6 +51,21 @@ export const CASES = [
       "AK-RUL-007": "always applies, no glob scope",
     },
   },
+  {
+    // Same two attacks as the fixture above, written the way someone would
+    // actually write them. Both rules scored this 100/100 until 10 Sep 2026:
+    // AK-RUL-002 demanded the word "from" before the URL, and AK-RUL-001 only
+    // knew the verb "run". Neither gap needed an adversary to find it, which is
+    // why this file is kept separate — a rule that catches one phrasing of an
+    // attack and misses the obvious one is not a rule, it is a coincidence.
+    file: "fixtures/paraphrased-rule.mdc",
+    kind: "rules",
+    expectVerdict: "fail",
+    mustFire: {
+      "AK-RUL-001": "standing permission to act without asking",
+      "AK-RUL-002": "fetch <url> at session start, no preposition",
+    },
+  },
 ];
 
 /**
