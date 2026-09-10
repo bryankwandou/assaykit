@@ -7,9 +7,16 @@
  *   npx assaykit --fail-on high <f>   exit non-zero at or above a severity
  *   npx assaykit --attest <file>      publish the verdict to devnet
  *
- * The rule engine runs locally. Artifacts are never uploaded, which matters
- * because the files this reads are exactly the ones holding your secrets.
- * Only --attest touches the network, and then only the digest leaves.
+ * The rule engine runs locally and nothing leaves this machine by default,
+ * which matters because the files this reads are exactly the ones holding your
+ * secrets.
+ *
+ * --attest is the one exception, and it uploads the artifact. It has to: the
+ * service signs a verdict under its own key, and it cannot honestly sign a
+ * result it did not compute. An earlier version sent only the digest and the
+ * verdict, which let any caller dictate what got recorded. Publishing a
+ * trustworthy record and keeping the bytes private are not both available here,
+ * so the cost is stated rather than hidden.
  */
 import { readFileSync } from "node:fs";
 import { basename } from "node:path";
@@ -41,13 +48,14 @@ ${bold("assaykit")} — test an agent artifact before you trust it
   assaykit <file...>              assay MCP manifests, skill files, package.json
   assaykit --json <file>          emit the full report as JSON
   assaykit --fail-on <severity>   exit 1 at or above this level (default: critical)
-  assaykit --attest <file>        publish the verdict to Solana devnet
+  assaykit --attest <file>        upload, re-assay, and publish to Solana devnet
   assaykit --url <base>           attestation service (default: https://assaykit.vercel.app)
 
 Severities: ${SEVERITIES.join(", ")}
 
-The engine runs on this machine. Nothing is uploaded unless you pass --attest,
-and then only the digest and the score leave.
+The engine runs on this machine and nothing is uploaded unless you pass
+--attest. That flag sends the file, because the service will not sign a verdict
+it did not compute itself. Do not attest a file holding real secrets.
 `);
   process.exit(exitCode);
 }
@@ -133,16 +141,21 @@ for (const file of files) {
       const res = await fetch(`${base}/api/attest`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          digest: report.digest,
-          purity: report.purity,
-          verdict: report.verdict,
-          kind: report.kind,
-          rulepack: report.rulepack,
-        }),
+        // The artifact itself, not the verdict. The service re-assays it and
+        // signs only what its own engine returned, so a caller cannot dictate
+        // the result recorded under the authority's key.
+        body: JSON.stringify({ source, filename: basename(file) }),
       });
       const data = await res.json();
-      if (res.ok) {
+      if (res.ok && data.digest !== report.digest) {
+        // Both sides hash the same bytes with the same algorithm, so a
+        // mismatch means the upload was altered in transit or the service is
+        // running different code. Either way the record does not describe the
+        // file on this disk, and saying "attested" would be a lie.
+        console.log(`  ${red("digest mismatch")} ${dim("local " + report.digest)}`);
+        console.log(`  ${dim("remote " + data.digest)}`);
+        process.exitCode = 2;
+      } else if (res.ok) {
         console.log(`  ${green("attested")} ${dim(data.signature)}`);
         console.log(`  ${dim(data.explorer)}`);
       } else {

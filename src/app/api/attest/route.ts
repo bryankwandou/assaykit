@@ -1,12 +1,27 @@
 import { NextResponse } from "next/server";
 import { publishAttestation, readAttestations, attestationAuthority } from "@/lib/solana/attest";
+import { assay } from "@/lib/scanner";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-/** Publishes an attestation for an already-completed assay. */
+const MAX_SOURCE_BYTES = 400_000;
+
+/**
+ * Publishes an attestation over bytes this server assayed itself.
+ *
+ * The caller sends the artifact, not a verdict. An earlier version accepted a
+ * digest and a verdict from the client and signed them, which meant the
+ * authority endorsed claims it had never checked — anyone could have had a
+ * malicious artifact recorded as "pass 100" under our own key. A signature over
+ * an unverified claim is worth less than no signature, because it carries the
+ * appearance of having been checked.
+ *
+ * So the verdict is computed here and only the computed values are published.
+ * Anything verdict-shaped in the request body is ignored rather than trusted.
+ */
 export async function POST(req: Request) {
-  let body: { digest?: unknown; purity?: unknown; verdict?: unknown; kind?: unknown; rulepack?: unknown };
+  let body: { source?: unknown; filename?: unknown };
 
   try {
     body = await req.json();
@@ -14,30 +29,38 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Request body must be JSON." }, { status: 400 });
   }
 
-  const { digest, purity, verdict, kind, rulepack } = body;
+  const { source, filename } = body;
 
-  if (typeof digest !== "string" || !/^[0-9a-f]{64}$/.test(digest)) {
+  if (typeof source !== "string" || source.trim().length === 0) {
     return NextResponse.json(
-      { error: "`digest` must be a 64-character sha256 hex string." },
+      {
+        error:
+          "`source` is required: attestation covers bytes this server assayed. Sending a digest or a verdict alone is no longer accepted, because the authority cannot sign a result it did not compute.",
+      },
       { status: 400 }
     );
   }
-  if (typeof purity !== "number" || purity < 0 || purity > 100) {
-    return NextResponse.json({ error: "`purity` must be between 0 and 100." }, { status: 400 });
-  }
-  if (typeof verdict !== "string" || !["pass", "warn", "fail"].includes(verdict)) {
-    return NextResponse.json({ error: "`verdict` must be pass, warn, or fail." }, { status: 400 });
+  if (source.length > MAX_SOURCE_BYTES) {
+    return NextResponse.json(
+      { error: `Artifact is larger than ${MAX_SOURCE_BYTES} bytes.` },
+      { status: 413 }
+    );
   }
 
   try {
-    const record = await publishAttestation({
-      digest,
-      purity: Math.round(purity),
-      verdict,
-      kind: typeof kind === "string" ? kind.slice(0, 16) : "unknown",
-      rulepack: typeof rulepack === "string" ? rulepack.slice(0, 16) : "unknown",
+    const report = await assay({
+      source,
+      filename: typeof filename === "string" ? filename.slice(0, 120) : undefined,
     });
-    return NextResponse.json(record);
+
+    const record = await publishAttestation({
+      digest: report.digest,
+      purity: report.purity,
+      verdict: report.verdict,
+      kind: report.kind,
+      rulepack: report.rulepack,
+    });
+    return NextResponse.json({ ...record, findings: report.findings.length });
   } catch (err) {
     const message = err instanceof Error ? err.message : "Attestation failed.";
     // A funding shortfall is the common case and deserves a usable message.

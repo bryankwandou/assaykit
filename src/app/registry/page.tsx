@@ -107,12 +107,28 @@ export default async function RegistryPage() {
                   <td className="tabular px-4 py-3 text-right font-mono text-[12.5px] text-bone/85">
                     {r.purity}
                   </td>
+                  {/*
+                    A v1 record is a claim the authority signed without ever
+                    running the engine, so it is struck through and labelled
+                    rather than shown alongside verified results as an equal.
+                    Hiding them would be tidier and would also be the same
+                    mistake again: they are on chain permanently and a reader
+                    walking the authority's history will find them regardless.
+                  */}
                   <td
                     className={`px-4 py-3 text-right text-[12.5px] font-medium ${
-                      VERDICT_TONE[r.verdict] ?? "text-ash"
+                      r.verified ? VERDICT_TONE[r.verdict] ?? "text-ash" : "text-ash/50"
                     }`}
                   >
-                    {r.verdict}
+                    <span className={r.verified ? undefined : "line-through"}>{r.verdict}</span>
+                    {!r.verified && (
+                      <span
+                        className="ml-2 rounded border border-hairline px-1.5 py-0.5 text-[9.5px] uppercase tracking-[0.1em] text-ash/70"
+                        title="Signed under the v1 endpoint, which accepted a verdict from the caller instead of computing it. Not evidence of anything."
+                      >
+                        unverified
+                      </span>
+                    )}
                   </td>
                   <td className="px-4 py-3 text-right">
                     <a
@@ -131,7 +147,36 @@ export default async function RegistryPage() {
         </div>
       )}
 
-      <section className="mt-10 rounded-xl border border-hairline bg-slate p-5">
+      <section className="mt-10 rounded-xl border border-ember/25 bg-ember/[0.04] p-5">
+        <h2 className="text-[15px] font-medium">Why some records are struck through</h2>
+        <p className="mt-2 text-[13.5px] leading-relaxed text-ash">
+          The first version of the attestation endpoint took a digest and a
+          verdict from whoever called it and signed them. It checked that a
+          verdict was spelled <code className="font-mono text-[12px]">pass</code>,{" "}
+          <code className="font-mono text-[12px]">warn</code> or{" "}
+          <code className="font-mono text-[12px]">fail</code> — not that it was
+          the verdict those bytes actually produce. Anyone could have had a
+          malicious artifact recorded as a clean pass under this authority&apos;s
+          key.
+        </p>
+        <p className="mt-3 text-[13.5px] leading-relaxed text-ash">
+          It was found in a review of our own code and proved by attesting{" "}
+          <code className="font-mono text-[12px]">pass 100</code> over a digest
+          that already carried a genuine <code className="font-mono text-[12px]">fail 0</code>{" "}
+          from the same key. Both records are still on chain, because that is
+          what an append-only log means. Since then the server assays the bytes
+          it is sent and signs only what its own engine returned, under the
+          prefix <code className="font-mono text-[12px]">assaykit:v2</code>.
+        </p>
+        <p className="mt-3 text-[13.5px] leading-relaxed text-ash">
+          Every <code className="font-mono text-[12px]">v1</code> record is
+          therefore an unverified claim and is shown as one. A signature over
+          something nobody checked is worth less than no signature at all, since
+          it carries the appearance of having been checked.
+        </p>
+      </section>
+
+      <section className="mt-6 rounded-xl border border-hairline bg-slate p-5">
         <h2 className="text-[15px] font-medium">Checking a record yourself</h2>
         <p className="mt-2 text-[13.5px] leading-relaxed text-ash">
           Hash the artifact, then look for that hash in the authority&apos;s memo

@@ -51,9 +51,16 @@ documentation. It is the only file in a repository that executes as prose.
 
 ## Command line
 
-The rule engine runs locally. Artifacts are never uploaded, which matters
-because the files this reads are exactly the ones holding your secrets. Only
-`--attest` touches the network, and then only the digest leaves.
+The rule engine runs locally and nothing leaves your machine by default, which
+matters because the files this reads are exactly the ones holding your secrets.
+
+`--attest` is the exception and it uploads the artifact. It has to: the service
+signs a verdict under its own key and will not sign a result it did not compute.
+An earlier version accepted a digest and a verdict from the caller, which meant
+anyone could dictate what got recorded — see [SECURITY.md](SECURITY.md). Keeping
+the bytes private and publishing a trustworthy record are not both available
+here, so the cost is stated rather than hidden. Do not attest a file holding
+live secrets.
 
 ```bash
 npx assaykit .mcp/servers.json
@@ -66,7 +73,7 @@ npx assaykit --attest .mcp/servers.json
 | --- | --- |
 | `--json` | Full report on stdout, nothing else. One object for a single file, an array for several. |
 | `--fail-on <severity>` | Exit 1 at or above this level. Defaults to `critical`. |
-| `--attest` | Publish the verdict to devnet after printing it. |
+| `--attest` | Upload the artifact, have the service re-assay it, and publish its verdict to devnet. |
 | `--url <base>` | Point the attestation call somewhere else. Also reads `ASSAYKIT_URL`. |
 
 Exit codes are the contract: **0** clear, **1** a finding met the threshold,
@@ -97,8 +104,14 @@ A scanner that keeps results to itself just moves the trust problem up a layer.
 So each verdict is published as an SPL Memo instruction on Solana devnet:
 
 ```
-assaykit:v1|<sha256>|<purity>|<verdict>|<kind>|<rulepack>
+assaykit:v2|<sha256>|<purity>|<verdict>|<kind>|<rulepack>
 ```
+
+The server assays the bytes it is sent and publishes only what its own engine
+returned. It does not accept a verdict from the caller, because an authority
+cannot honestly sign a result it never computed. `v1` records, which predate
+that rule, are shown in the registry as unverified claims and are struck
+through.
 
 One memo. No custom program, no indexer, no way to alter a record after the
 fact. Verifying takes a hash and an RPC call:
